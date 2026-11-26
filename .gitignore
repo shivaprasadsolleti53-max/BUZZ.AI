@@ -1,0 +1,22 @@
+# Dependencies
+node_modules
+
+# Production build output
+dist
+dist-ssr
+
+# Local environment & logs
+*.local
+.env
+.env.*
+*.log
+
+# Editor & OS files
+.DS_Store
+Thumbs.db
+.vscode/*
+!.vscode/extensions.json
+
+# Agent skill directory (kept local, excluded from repository)
+.agents/
+unslop-story/

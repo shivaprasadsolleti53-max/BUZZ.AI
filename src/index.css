@@ -1,0 +1,92 @@
+@import "tailwindcss";
+
+:root {
+  /* Warm wholesale paper & ink ramp (from unslop Warm light tokens) */
+  --ob-bg: #f7f4ee;
+  --ob-surface: #fdfbf7;
+  --ob-raised: #efe9df;
+  --ob-ink: #1f1b16;
+  --ob-ink-secondary: #5e554a;
+  --ob-ink-muted: #7b7266;
+  --ob-hairline: rgba(31, 27, 22, 0.09);
+  --ob-hairline-strong: rgba(31, 27, 22, 0.16);
+
+  /* Single terracotta dispatch accent (> 4.5:1 contrast with #fdfbf7 and #ffffff) */
+  --ob-accent: #9a3412;
+  --ob-accent-hover: #7c2d12;
+  --ob-accent-tint: rgba(154, 52, 18, 0.08);
+
+  /* Toned semantic status colors inside the warm ramp */
+  --ob-confirmed: #166534;
+  --ob-confirmed-bg: rgba(22, 101, 52, 0.08);
+  --ob-flagged: #9a3412;
+  --ob-flagged-bg: rgba(154, 52, 18, 0.09);
+  --ob-error: #b91c1c;
+
+  /* Typography */
+  --ob-font-sans: "Instrument Sans", system-ui, -apple-system, sans-serif;
+  --ob-font-display: "Newsreader", Georgia, serif;
+  --ob-font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, monospace;
+
+  /* Motion */
+  --ob-ease: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html {
+  scroll-behavior: smooth;
+  background-color: var(--ob-bg);
+  color: var(--ob-ink);
+  font-family: var(--ob-font-sans);
+}
+
+body {
+  margin: 0;
+  background-color: var(--ob-bg);
+  color: var(--ob-ink);
+  font-family: var(--ob-font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+.font-display {
+  font-family: var(--ob-font-display);
+}
+
+.font-mono-ledger {
+  font-family: var(--ob-font-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+@keyframes ob-enter {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.ob-hero-enter {
+  animation: ob-enter 420ms var(--ob-ease) both;
+}
+
+.ob-hero-enter-delay-1 {
+  animation: ob-enter 420ms var(--ob-ease) 50ms both;
+}
+
+.ob-hero-enter-delay-2 {
+  animation: ob-enter 420ms var(--ob-ease) 100ms both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .ob-hero-enter,
+  .ob-hero-enter-delay-1,
+  .ob-hero-enter-delay-2 {
+    animation: none;
+  }
+}
