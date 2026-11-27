@@ -20,3 +20,5 @@ Thumbs.db
 # Agent skill directory (kept local, excluded from repository)
 .agents/
 unslop-story/
+
+.vercel

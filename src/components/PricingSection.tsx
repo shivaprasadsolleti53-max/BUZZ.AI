@@ -1,4 +1,5 @@
 import { Check } from 'lucide-react'
+import { useReveal } from '../hooks/useReveal'
 
 const tiers = [
   {
@@ -40,14 +41,25 @@ const tiers = [
 ]
 
 export function PricingSection() {
+  const { ref, visible } = useReveal<HTMLElement>()
+
   return (
     <section
       id="pricing"
+      ref={ref}
       className="border-b border-[var(--ob-hairline)] bg-[var(--ob-surface)] py-20 sm:py-28"
     >
-      <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-8 lg:grid-cols-12 lg:items-start">
+      <div
+        className={`mx-auto grid max-w-6xl gap-12 px-4 sm:px-8 lg:grid-cols-12 lg:items-start ob-reveal ${
+          visible ? 'ob-reveal-visible' : ''
+        }`}
+      >
         <div className="lg:col-span-4">
-          <div className="h-0.5 w-10 bg-[var(--ob-accent)]" aria-hidden="true" />
+          <div
+            className="h-0.5 w-12 rounded-full"
+            style={{ background: 'var(--ob-gradient-primary)' }}
+            aria-hidden="true"
+          />
           <h2 className="font-display mt-4 text-3xl font-normal tracking-[-0.02em] text-[var(--ob-ink)] sm:text-4xl">
             Distributor pricing
           </h2>
@@ -72,11 +84,14 @@ export function PricingSection() {
           </dl>
         </div>
 
-        <div className="divide-y divide-[var(--ob-hairline)] overflow-hidden rounded-2xl border border-[var(--ob-hairline-strong)] bg-[var(--ob-bg)] lg:col-span-8">
+        <div className="divide-y divide-[var(--ob-hairline)] overflow-hidden rounded-2xl border border-[var(--ob-hairline-strong)] bg-[var(--ob-bg)] shadow-[0_8px_24px_rgba(31,27,22,0.05)] lg:col-span-8">
           {tiers.map((tier, index) => (
             <div
               key={tier.name}
-              className="grid gap-6 p-6 sm:grid-cols-12 sm:items-start sm:p-7"
+              style={
+                index === 2 ? { background: 'var(--ob-gradient-surface)' } : undefined
+              }
+              className="grid gap-6 p-6 transition-[background-color] duration-200 hover:bg-[var(--ob-surface)] sm:grid-cols-12 sm:items-start sm:p-7"
             >
               <div className="sm:col-span-5">
                 <div className="flex items-baseline justify-between sm:block">
@@ -84,7 +99,7 @@ export function PricingSection() {
                   <div className="font-mono-ledger mt-2 flex items-baseline gap-1.5">
                     <span
                       className={`text-2xl font-medium ${
-                        index === 2 ? 'text-[var(--ob-accent)]' : 'text-[var(--ob-ink)]'
+                        index === 2 ? 'ob-gradient-text' : 'text-[var(--ob-ink)]'
                       }`}
                     >
                       {tier.price}
@@ -115,9 +130,9 @@ export function PricingSection() {
                 <div>
                   <a
                     href="#onboarding"
-                    className={`inline-flex h-9 items-center justify-center rounded-lg px-4 text-sm font-medium transition-[background-color,color,transform] duration-150 ease-[var(--ob-ease)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ob-accent)] ${
+                    className={`inline-flex h-9 items-center justify-center rounded-lg px-4 text-sm font-medium transition-[background-color,color,transform,box-shadow] duration-150 ease-[var(--ob-ease)] hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ob-accent)] ${
                       index === 2
-                        ? 'bg-[var(--ob-accent)] text-white hover:bg-[var(--ob-accent-hover)]'
+                        ? 'ob-btn-gradient text-white'
                         : 'border border-[var(--ob-hairline-strong)] bg-[var(--ob-surface)] text-[var(--ob-ink)] hover:bg-[var(--ob-raised)]'
                     }`}
                   >

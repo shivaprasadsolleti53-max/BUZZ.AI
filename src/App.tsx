@@ -6,6 +6,7 @@ import { DraftPOStructurer } from './components/DraftPOStructurer'
 import { PricingSection } from './components/PricingSection'
 import { OnboardingSection } from './components/OnboardingSection'
 import { Footer } from './components/Footer'
+import { VoiceGuideWidget } from './components/VoiceGuideWidget'
 
 export default function App() {
   return (
@@ -20,6 +21,7 @@ export default function App() {
         <OnboardingSection />
       </main>
       <Footer />
+      <VoiceGuideWidget />
     </div>
   )
 }

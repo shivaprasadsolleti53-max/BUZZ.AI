@@ -1,7 +1,7 @@
 @import "tailwindcss";
 
 :root {
-  /* Warm wholesale paper & ink ramp (from unslop Warm light tokens) */
+  /* Warm wholesale paper & ink ramp */
   --ob-bg: #f7f4ee;
   --ob-surface: #fdfbf7;
   --ob-raised: #efe9df;
@@ -11,16 +11,23 @@
   --ob-hairline: rgba(31, 27, 22, 0.09);
   --ob-hairline-strong: rgba(31, 27, 22, 0.16);
 
-  /* Single terracotta dispatch accent (> 4.5:1 contrast with #fdfbf7 and #ffffff) */
+  /* Terracotta-to-amber warm gradient & accent palette */
   --ob-accent: #9a3412;
+  --ob-accent-warm: #c2410c;
+  --ob-accent-amber: #d97706;
   --ob-accent-hover: #7c2d12;
   --ob-accent-tint: rgba(154, 52, 18, 0.08);
+  --ob-gradient-primary: linear-gradient(135deg, #b45309 0%, #9a3412 58%, #7c2d12 100%);
+  --ob-gradient-primary-hover: linear-gradient(135deg, #c2410c 0%, #7c2d12 100%);
+  --ob-gradient-surface: linear-gradient(160deg, #fdfbf7 0%, #f5efe4 100%);
+  --ob-gradient-wash: radial-gradient(ellipse 75% 60% at 15% 15%, rgba(217, 119, 6, 0.11), transparent 65%),
+    radial-gradient(ellipse 65% 55% at 88% 82%, rgba(154, 52, 18, 0.09), transparent 60%);
 
-  /* Toned semantic status colors inside the warm ramp */
+  /* Semantic status */
   --ob-confirmed: #166534;
-  --ob-confirmed-bg: rgba(22, 101, 52, 0.08);
+  --ob-confirmed-bg: rgba(22, 101, 52, 0.09);
   --ob-flagged: #9a3412;
-  --ob-flagged-bg: rgba(154, 52, 18, 0.09);
+  --ob-flagged-bg: rgba(154, 52, 18, 0.1);
   --ob-error: #b91c1c;
 
   /* Typography */
@@ -57,10 +64,31 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
+.ob-gradient-text {
+  background: linear-gradient(120deg, #9a3412 0%, #c2410c 52%, #b45309 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+.ob-surface-gradient {
+  background: var(--ob-gradient-surface);
+}
+
+.ob-btn-gradient {
+  background: var(--ob-gradient-primary);
+  box-shadow: 0 4px 14px rgba(154, 52, 18, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+}
+
+.ob-btn-gradient:hover {
+  background: var(--ob-gradient-primary-hover);
+  box-shadow: 0 6px 18px rgba(154, 52, 18, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+}
+
 @keyframes ob-enter {
   from {
     opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(12px);
   }
   to {
     opacity: 1;
@@ -68,16 +96,61 @@ body {
   }
 }
 
+@keyframes ob-row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes ob-wave-bar {
+  0%, 100% {
+    transform: scaleY(0.35);
+  }
+  50% {
+    transform: scaleY(1);
+  }
+}
+
 .ob-hero-enter {
-  animation: ob-enter 420ms var(--ob-ease) both;
+  animation: ob-enter 520ms var(--ob-ease) both;
 }
 
 .ob-hero-enter-delay-1 {
-  animation: ob-enter 420ms var(--ob-ease) 50ms both;
+  animation: ob-enter 520ms var(--ob-ease) 70ms both;
 }
 
 .ob-hero-enter-delay-2 {
-  animation: ob-enter 420ms var(--ob-ease) 100ms both;
+  animation: ob-enter 520ms var(--ob-ease) 140ms both;
+}
+
+.ob-hero-enter-delay-3 {
+  animation: ob-enter 580ms var(--ob-ease) 200ms both;
+}
+
+.ob-row-enter {
+  animation: ob-row-in 240ms var(--ob-ease) both;
+}
+
+.ob-wave-bar {
+  transform-origin: center;
+  animation: ob-wave-bar 760ms ease-in-out infinite;
+}
+
+/* Scroll reveal utility */
+.ob-reveal {
+  opacity: 0;
+  transform: translateY(16px);
+  transition: opacity 520ms var(--ob-ease), transform 520ms var(--ob-ease);
+}
+
+.ob-reveal-visible {
+  opacity: 1;
+  transform: translateY(0);
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -86,7 +159,15 @@ body {
   }
   .ob-hero-enter,
   .ob-hero-enter-delay-1,
-  .ob-hero-enter-delay-2 {
+  .ob-hero-enter-delay-2,
+  .ob-hero-enter-delay-3,
+  .ob-row-enter,
+  .ob-wave-bar {
     animation: none;
+  }
+  .ob-reveal {
+    opacity: 1;
+    transform: none;
+    transition: none;
   }
 }

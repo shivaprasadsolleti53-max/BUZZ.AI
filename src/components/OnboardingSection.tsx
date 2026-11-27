@@ -1,5 +1,11 @@
-import { useState, type FormEvent } from 'react'
-import { CheckCircle2 } from 'lucide-react'
+import { useEffect, useRef, useState, type FormEvent } from 'react'
+import { CheckCircle2, Mic, MicOff } from 'lucide-react'
+import { useReveal } from '../hooks/useReveal'
+import {
+  getSpeechRecognitionConstructor,
+  isSpeechRecognitionSupported,
+  type SpeechRecognitionInstance,
+} from '../utils/voiceAssistant'
 
 interface FormValues {
   distributorName: string
@@ -15,6 +21,8 @@ interface FormErrors {
   integrationRequirements?: string
 }
 
+type DictationField = 'distributorName' | 'integrationRequirements'
+
 const initialValues: FormValues = {
   distributorName: '',
   contactNumber: '',
@@ -23,9 +31,70 @@ const initialValues: FormValues = {
 }
 
 export function OnboardingSection() {
+  const { ref, visible } = useReveal<HTMLElement>()
   const [values, setValues] = useState<FormValues>(initialValues)
   const [errors, setErrors] = useState<FormErrors>({})
   const [submittedData, setSubmittedData] = useState<FormValues | null>(null)
+  const [activeMicField, setActiveMicField] = useState<DictationField | null>(null)
+  const [voiceNote, setVoiceNote] = useState<string | null>(null)
+
+  const recognitionRef = useRef<SpeechRecognitionInstance | null>(null)
+  const micSupported = isSpeechRecognitionSupported()
+
+  useEffect(() => {
+    return () => {
+      recognitionRef.current?.stop()
+    }
+  }, [])
+
+  function handleDictateField(field: DictationField) {
+    if (activeMicField === field) {
+      recognitionRef.current?.stop()
+      setActiveMicField(null)
+      return
+    }
+
+    const RecognitionCtor = getSpeechRecognitionConstructor()
+    if (!RecognitionCtor) {
+      setVoiceNote('Browser voice dictation is unavailable here. Please type your details below.')
+      return
+    }
+
+    recognitionRef.current?.stop()
+    setVoiceNote(null)
+
+    const recognition = new RecognitionCtor()
+    recognition.continuous = false
+    recognition.interimResults = false
+    recognition.lang = 'en-IN'
+
+    recognition.onresult = (event) => {
+      const spoken = Array.from({ length: event.results.length })
+        .map((_, idx) => event.results[idx][0].transcript.trim())
+        .filter(Boolean)
+        .join(' ')
+
+      if (spoken) {
+        setValues((prev) => ({
+          ...prev,
+          [field]: prev[field].trim() ? `${prev[field].trim()} ${spoken}` : spoken,
+        }))
+      }
+    }
+
+    recognition.onerror = () => {
+      setActiveMicField(null)
+      setVoiceNote('Could not capture voice input. Check microphone permissions or type directly.')
+    }
+
+    recognition.onend = () => {
+      setActiveMicField(null)
+    }
+
+    recognitionRef.current = recognition
+    setActiveMicField(field)
+    recognition.start()
+  }
 
   function validate(current: FormValues): FormErrors {
     const nextErrors: FormErrors = {}
@@ -69,16 +138,30 @@ export function OnboardingSection() {
   }
 
   return (
-    <section id="onboarding" className="bg-[var(--ob-bg)] py-20 sm:py-28">
-      <div className="mx-auto grid max-w-6xl gap-12 px-4 sm:px-8 lg:grid-cols-12">
+    <section
+      id="onboarding"
+      ref={ref}
+      className="bg-[var(--ob-bg)] py-20 sm:py-28"
+      style={{ backgroundImage: 'var(--ob-gradient-wash)' }}
+    >
+      <div
+        className={`mx-auto grid max-w-6xl gap-12 px-4 sm:px-8 lg:grid-cols-12 ob-reveal ${
+          visible ? 'ob-reveal-visible' : ''
+        }`}
+      >
         <div className="lg:col-span-5">
-          <div className="h-0.5 w-10 bg-[var(--ob-accent)]" aria-hidden="true" />
+          <div
+            className="h-0.5 w-12 rounded-full"
+            style={{ background: 'var(--ob-gradient-primary)' }}
+            aria-hidden="true"
+          />
           <h2 className="font-display mt-4 text-3xl font-normal tracking-[-0.02em] text-[var(--ob-ink)] sm:text-4xl">
             Request distributor onboarding
           </h2>
           <p className="mt-4 text-base leading-relaxed text-[var(--ob-ink-secondary)]">
             Share your distribution business details, approximate daily order volume, and billing
-            integration requirements to configure an OrderBridge workflow.
+            integration requirements—by keyboard or voice dictation—to configure an OrderBridge
+            workflow.
           </p>
 
           <dl className="mt-8 space-y-4 border-t border-[var(--ob-hairline)] pt-6 text-sm">
@@ -106,7 +189,7 @@ export function OnboardingSection() {
         <div className="lg:col-span-7">
           {submittedData ? (
             <div
-              className="rounded-2xl border border-[var(--ob-hairline-strong)] bg-[var(--ob-surface)] p-6 sm:p-8"
+              className="ob-row-enter ob-surface-gradient rounded-2xl border border-[var(--ob-hairline-strong)] p-6 shadow-[0_10px_28px_rgba(31,27,22,0.06)] sm:p-8"
               role="status"
             >
               <div className="flex items-start gap-3">
@@ -166,16 +249,41 @@ export function OnboardingSection() {
             <form
               onSubmit={handleSubmit}
               noValidate
-              className="rounded-2xl border border-[var(--ob-hairline-strong)] bg-[var(--ob-surface)] p-6 sm:p-8"
+              className="ob-surface-gradient rounded-2xl border border-[var(--ob-hairline-strong)] p-6 shadow-[0_10px_28px_rgba(31,27,22,0.06)] sm:p-8"
             >
+              {voiceNote && (
+                <p className="mb-4 text-xs text-[var(--ob-accent)]">{voiceNote}</p>
+              )}
+
               <div className="grid gap-5 sm:grid-cols-2">
                 <div>
-                  <label
-                    htmlFor="distributorName"
-                    className="block text-sm font-medium text-[var(--ob-ink)]"
-                  >
-                    Distributor Name
-                  </label>
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="distributorName"
+                      className="block text-sm font-medium text-[var(--ob-ink)]"
+                    >
+                      Distributor Name
+                    </label>
+                    {micSupported && (
+                      <button
+                        type="button"
+                        onClick={() => handleDictateField('distributorName')}
+                        aria-label="Dictate Distributor Name"
+                        className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium transition-colors ${
+                          activeMicField === 'distributorName'
+                            ? 'bg-[var(--ob-accent-tint)] text-[var(--ob-accent)]'
+                            : 'text-[var(--ob-ink-muted)] hover:bg-[var(--ob-raised)] hover:text-[var(--ob-ink)]'
+                        }`}
+                      >
+                        {activeMicField === 'distributorName' ? (
+                          <MicOff size={12} strokeWidth={1.5} />
+                        ) : (
+                          <Mic size={12} strokeWidth={1.5} />
+                        )}
+                        <span>{activeMicField === 'distributorName' ? 'Stop' : 'Speak'}</span>
+                      </button>
+                    )}
+                  </div>
                   <input
                     id="distributorName"
                     name="distributorName"
@@ -184,7 +292,7 @@ export function OnboardingSection() {
                     onChange={(event) =>
                       setValues((prev) => ({ ...prev, distributorName: event.target.value }))
                     }
-                    className="mt-2 h-10 w-full rounded-lg border border-[var(--ob-hairline-strong)] bg-[var(--ob-bg)] px-3 text-sm text-[var(--ob-ink)] transition-[border-color] duration-150 focus:border-[var(--ob-accent)] focus:outline-none"
+                    className="mt-2 h-10 w-full rounded-lg border border-[var(--ob-hairline-strong)] bg-[var(--ob-surface)] px-3 text-sm text-[var(--ob-ink)] transition-[border-color] duration-150 focus:border-[var(--ob-accent)] focus:outline-none"
                   />
                   {errors.distributorName && (
                     <p className="mt-1.5 text-xs text-[var(--ob-error)]">
@@ -208,7 +316,7 @@ export function OnboardingSection() {
                     onChange={(event) =>
                       setValues((prev) => ({ ...prev, contactNumber: event.target.value }))
                     }
-                    className="font-mono-ledger mt-2 h-10 w-full rounded-lg border border-[var(--ob-hairline-strong)] bg-[var(--ob-bg)] px-3 text-sm text-[var(--ob-ink)] transition-[border-color] duration-150 focus:border-[var(--ob-accent)] focus:outline-none"
+                    className="font-mono-ledger mt-2 h-10 w-full rounded-lg border border-[var(--ob-hairline-strong)] bg-[var(--ob-surface)] px-3 text-sm text-[var(--ob-ink)] transition-[border-color] duration-150 focus:border-[var(--ob-accent)] focus:outline-none"
                   />
                   {errors.contactNumber && (
                     <p className="mt-1.5 text-xs text-[var(--ob-error)]">
@@ -232,7 +340,7 @@ export function OnboardingSection() {
                   onChange={(event) =>
                     setValues((prev) => ({ ...prev, orderVolume: event.target.value }))
                   }
-                  className="mt-2 h-10 w-full rounded-lg border border-[var(--ob-hairline-strong)] bg-[var(--ob-bg)] px-3 text-sm text-[var(--ob-ink)] transition-[border-color] duration-150 focus:border-[var(--ob-accent)] focus:outline-none"
+                  className="mt-2 h-10 w-full rounded-lg border border-[var(--ob-hairline-strong)] bg-[var(--ob-surface)] px-3 text-sm text-[var(--ob-ink)] transition-[border-color] duration-150 focus:border-[var(--ob-accent)] focus:outline-none"
                 >
                   <option value="">Select volume tier</option>
                   <option value="Low-to-moderate daily volume">Low-to-moderate daily volume</option>
@@ -249,12 +357,35 @@ export function OnboardingSection() {
               </div>
 
               <div className="mt-5">
-                <label
-                  htmlFor="integrationRequirements"
-                  className="block text-sm font-medium text-[var(--ob-ink)]"
-                >
-                  Integration Requirements
-                </label>
+                <div className="flex items-center justify-between gap-2">
+                  <label
+                    htmlFor="integrationRequirements"
+                    className="block text-sm font-medium text-[var(--ob-ink)]"
+                  >
+                    Integration Requirements
+                  </label>
+                  {micSupported && (
+                    <button
+                      type="button"
+                      onClick={() => handleDictateField('integrationRequirements')}
+                      aria-label="Dictate Integration Requirements"
+                      className={`inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs font-medium transition-colors ${
+                        activeMicField === 'integrationRequirements'
+                          ? 'bg-[var(--ob-accent-tint)] text-[var(--ob-accent)]'
+                          : 'text-[var(--ob-ink-muted)] hover:bg-[var(--ob-raised)] hover:text-[var(--ob-ink)]'
+                      }`}
+                    >
+                      {activeMicField === 'integrationRequirements' ? (
+                        <MicOff size={12} strokeWidth={1.5} />
+                      ) : (
+                        <Mic size={12} strokeWidth={1.5} />
+                      )}
+                      <span>
+                        {activeMicField === 'integrationRequirements' ? 'Stop' : 'Speak'}
+                      </span>
+                    </button>
+                  )}
+                </div>
                 <textarea
                   id="integrationRequirements"
                   name="integrationRequirements"
@@ -267,7 +398,7 @@ export function OnboardingSection() {
                     }))
                   }
                   placeholder="Describe billing or ERP software, or specify standalone CSV export"
-                  className="mt-2 w-full rounded-lg border border-[var(--ob-hairline-strong)] bg-[var(--ob-bg)] p-3 text-sm text-[var(--ob-ink)] placeholder:text-[var(--ob-ink-muted)] transition-[border-color] duration-150 focus:border-[var(--ob-accent)] focus:outline-none"
+                  className="mt-2 w-full rounded-lg border border-[var(--ob-hairline-strong)] bg-[var(--ob-surface)] p-3 text-sm text-[var(--ob-ink)] placeholder:text-[var(--ob-ink-muted)] transition-[border-color] duration-150 focus:border-[var(--ob-accent)] focus:outline-none"
                 />
                 {errors.integrationRequirements && (
                   <p className="mt-1.5 text-xs text-[var(--ob-error)]">
@@ -278,7 +409,7 @@ export function OnboardingSection() {
 
               <button
                 type="submit"
-                className="mt-6 inline-flex h-11 items-center justify-center rounded-lg bg-[var(--ob-accent)] px-5 text-sm font-medium text-white transition-[background-color,transform] duration-150 ease-[var(--ob-ease)] hover:bg-[var(--ob-accent-hover)] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ob-accent)]"
+                className="ob-btn-gradient mt-6 inline-flex h-11 items-center justify-center rounded-lg px-5 text-sm font-medium text-white transition-[transform,box-shadow] duration-150 ease-[var(--ob-ease)] hover:-translate-y-0.5 active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[var(--ob-accent)]"
               >
                 Submit onboarding inquiry
               </button>
